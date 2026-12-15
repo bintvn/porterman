@@ -1,6 +1,6 @@
 import express from 'express';
-import { generateHtml } from 'porterman';
-import { registerRouter } from 'porterman/express';
+import { generateHtml } from '@porterman-monorepo/porterman';
+import { registerRouter } from '@porterman-monorepo/porterman/express';
 import { join } from 'node:path';
 
 const PORT = 3000;

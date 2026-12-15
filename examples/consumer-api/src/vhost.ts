@@ -6,8 +6,8 @@ import { NotFoundError } from './errors.ts';
 import { consumerHeaders } from './middlewares.ts';
 import { components, webhooks } from './openapi-components.ts';
 import { moduleRegistry } from './registry.ts';
-import { generateHtml } from 'porterman';
-import { registerRouter } from 'porterman/minahasa';
+import { generateHtml } from '@porterman-monorepo/porterman';
+import { registerRouter } from '@porterman-monorepo/porterman/minahasa';
 
 const openapi: OpenapiHttpOptions & { webhooks: typeof webhooks } = {
   enabled: true,
