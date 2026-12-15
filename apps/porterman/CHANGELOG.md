@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Add
+
+- Add webhook icon on every webhook endpoints
+
 ## [0.0.4] - 2026-12-15
 
 ### Add

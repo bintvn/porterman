@@ -1,4 +1,4 @@
-import { ChevronRightIcon, MenuIcon } from 'lucide-react';
+import { ChevronRightIcon, MenuIcon, WebhookIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ReferenceSearch } from '@/components/reference/reference-search';
 import { SchemaDisplayMethod } from '@/components/ui/schema-display';
@@ -51,7 +51,7 @@ function GroupList({ groups, activeTags, activeLink, activeTag, onSelect }: Grou
         {group.endpoints.length > 0 && (
           <ul>
             {group.endpoints.map((endpoint) => {
-              const { method, path, summary } = endpoint;
+              const { kind, method, path, summary } = endpoint;
               const fragment = endpointFragment(endpoint);
               return (
                 <li key={fragment}>
@@ -68,7 +68,15 @@ function GroupList({ groups, activeTags, activeLink, activeTag, onSelect }: Grou
                     <SchemaDisplayMethod
                       method={method}
                       className="h-4.5 min-w-9 rounded-none px-1 text-[9px]"
-                    />
+                    >
+                      {kind === 'webhook' && (
+                        <>
+                          <WebhookIcon aria-hidden="true" />
+                          <span className="sr-only">Webhook </span>
+                        </>
+                      )}
+                      {method}
+                    </SchemaDisplayMethod>
                   </a>
                 </li>
               );
