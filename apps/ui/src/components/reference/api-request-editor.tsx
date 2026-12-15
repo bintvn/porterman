@@ -44,11 +44,13 @@ function Rows({
   filter,
   update,
   location,
+  patch,
 }: {
   rows: RequestRow[];
   filter: Filter;
   update: (rows: RequestRow[]) => void;
   location: RequestLocation;
+  patch: boolean;
 }) {
   const visible = rows.filter(
     (row) => filter === 'all' || (filter === 'active' ? row.enabled : row.parameter?.required),
@@ -64,13 +66,27 @@ function Rows({
           className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1.5fr)_auto] items-center gap-1 px-2 py-1"
           title={row.parameter?.description}
         >
-          <input
-            type="checkbox"
-            checked={row.enabled}
-            disabled={row.parameter?.required}
-            aria-label={'Enable ' + (row.name || location)}
-            onChange={(event) => edit(row.id, { enabled: event.currentTarget.checked })}
-          />
+          {patch && row.parameter && !row.parameter.required ? (
+            <select
+              aria-label={'Presence of ' + row.name}
+              value={row.enabled ? 'value' : 'undefined'}
+              onChange={(event) =>
+                edit(row.id, { enabled: event.currentTarget.value === 'value', value: '' })
+              }
+              className="min-h-9 border bg-background text-xs"
+            >
+              <option value="undefined">Undefined</option>
+                <option value="value">Set value</option>
+            </select>
+          ) : (
+            <input
+              type="checkbox"
+              checked={row.enabled}
+              disabled={row.parameter?.required}
+              aria-label={'Enable ' + (row.name || location)}
+              onChange={(event) => edit(row.id, { enabled: event.currentTarget.checked })}
+            />
+          )}
           {row.parameter ? (
             <span className="min-w-0 font-mono text-xs wrap-anywhere">
               {row.name}
@@ -90,10 +106,12 @@ function Rows({
               className={clientField}
               value={row.value}
               aria-label={row.name}
+              disabled={patch && Boolean(row.parameter && !row.parameter.required && !row.enabled)}
               onChange={(event) =>
                 edit(row.id, { value: event.currentTarget.value, enabled: true })
               }
             >
+              {patch && !row.parameter.required && <option value="">Choose value</option>}
               {row.parameter.schema.enum.map((item) => (
                 <option key={String(item)} value={String(item)}>
                   {String(item)}
@@ -106,6 +124,7 @@ function Rows({
               placeholder="Value"
               aria-label={(row.name || location) + ' value'}
               value={row.value}
+              disabled={patch && Boolean(row.parameter && !row.parameter.required && !row.enabled)}
               type={
                 /^(authorization|proxy-authorization|cookie|set-cookie|.*api[-_]?key)$/i.test(
                   row.name,
@@ -157,11 +176,19 @@ function JsonFields({
   value,
   onChange,
   prefix = '',
+  patch = false,
+  selected = [],
+  onSelected,
+  optionalValue = false,
 }: {
   schema: Record<string, unknown>;
   value: Record<string, unknown>;
   onChange: (value: Record<string, unknown>) => void;
   prefix?: string;
+  patch?: boolean;
+  selected?: string[];
+  onSelected?: (fields: string[]) => void;
+  optionalValue?: boolean;
 }) {
   return (
     <div className="grid gap-2">
@@ -171,6 +198,47 @@ function JsonFields({
         const label = prefix + name;
         const required = Array.isArray(schema.required) && schema.required.includes(name);
         const update = (next: unknown) => onChange({ ...value, [name]: next });
+        if (patch && !required) {
+          const active = selected.includes(label) || Object.hasOwn(value, name);
+          return (
+            <div key={name} className="grid gap-1 border p-2">
+              <label className="grid gap-1 text-xs">
+                <span className="font-mono">{label}</span>
+                <select
+                  className={clientField}
+                  aria-label={'Presence of ' + label}
+                  value={active ? 'value' : 'undefined'}
+                  onChange={(event) => {
+                    const rest = selected.filter(
+                      (field) => field !== label && !field.startsWith(label + '.'),
+                    );
+                    onSelected?.(event.currentTarget.value === 'value' ? [...rest, label] : rest);
+                    if (event.currentTarget.value === 'undefined') {
+                      const next = { ...value };
+                      delete next[name];
+                      onChange(next);
+                    }
+                  }}
+                >
+                  <option value="undefined">Undefined</option>
+                    <option value="value">Set value</option>
+                </select>
+              </label>
+              {active && (
+                <JsonFields
+                  schema={{ properties: { [name]: declaration }, required: [name] }}
+                  value={value}
+                  onChange={onChange}
+                  prefix={prefix}
+                  patch={patch}
+                  selected={selected}
+                  onSelected={onSelected}
+                  optionalValue
+                />
+              )}
+            </div>
+          );
+        }
         if (property?.properties) {
           return (
             <fieldset key={name} className="min-w-0 border p-2">
@@ -180,10 +248,35 @@ function JsonFields({
                 value={asObject(current) ?? {}}
                 onChange={update}
                 prefix={label + '.'}
+                patch={patch}
+                selected={selected}
+                onSelected={onSelected}
               />
             </fieldset>
           );
         }
+        if (property?.type === 'boolean' && patch && optionalValue)
+          return (
+            <label key={name} className="grid gap-1 text-xs">
+              {label}
+              <select
+                className={clientField}
+                value={current === true ? 'true' : current === false ? 'false' : ''}
+                onChange={(event) => {
+                  if (event.currentTarget.value) update(event.currentTarget.value === 'true');
+                  else {
+                    const next = { ...value };
+                    delete next[name];
+                    onChange(next);
+                  }
+                }}
+              >
+                <option value="">Choose value</option>
+                <option value="true">true</option>
+                <option value="false">false</option>
+              </select>
+            </label>
+          );
         if (property?.type === 'boolean')
           return (
             <label key={name} className="flex items-center gap-2 text-xs">
@@ -193,7 +286,7 @@ function JsonFields({
                 onChange={(event) => update(event.currentTarget.checked)}
               />{' '}
               {label}
-              {required && ' *'}
+              {required && !optionalValue && ' *'}
             </label>
           );
         const typed =
@@ -234,6 +327,7 @@ function JsonFields({
                 key={JSON.stringify(current)}
                 defaultValue={JSON.stringify(current, null, 2) ?? ''}
                 onBlur={(event) => {
+                  if (patch && optionalValue && !event.currentTarget.value.trim()) return;
                   try {
                     update(JSON.parse(event.currentTarget.value));
                     event.currentTarget.setCustomValidity('');
@@ -277,6 +371,8 @@ function BodyEditor({
 }) {
   const form = !draft.rawBody;
   const body = operation.requestContents.find((item) => item.mediaType === draft.mediaType);
+  const [selected, setSelected] = useState<string[]>([]);
+  const editorSchema = operation.method === 'PATCH' ? body?.editorSchema : body?.schema;
   let value: Record<string, unknown> | undefined;
   if (form && body?.schema?.properties && /[/+]json(?:\s*;|$)/i.test(draft.mediaType)) {
     try {
@@ -309,9 +405,10 @@ function BodyEditor({
                   aria-label="Request media type"
                   className={clientField}
                   value={draft.mediaType}
-                  onChange={(event) =>
+                  onChange={(event) => (
+                    setSelected([]),
                     update(selectBody(draft, operation, event.currentTarget.value))
-                  }
+                  )}
                 >
                   {operation.requestContents.map(({ mediaType }) => (
                     <option key={mediaType}>{mediaType}</option>
@@ -335,7 +432,10 @@ function BodyEditor({
                     const example = body.examples.find(
                       (item) => item.name === event.currentTarget.value,
                     );
-                    if (example) update({ ...draft, body: example.text });
+                    if (example) {
+                      setSelected([]);
+                      update({ ...draft, body: example.text });
+                    }
                   }}
                 >
                   <option value="">Edited value</option>
@@ -355,10 +455,13 @@ function BodyEditor({
                 {form && value ? 'Use raw editor' : 'Use schema editor'}
               </button>
             )}
-            {value && body?.schema ? (
+            {value && editorSchema ? (
               <JsonFields
-                schema={body.schema}
+                schema={editorSchema}
                 value={value}
+                patch={operation.method === 'PATCH'}
+                selected={selected}
+                onSelected={setSelected}
                 onChange={(current) => update({ ...draft, body: JSON.stringify(current, null, 2) })}
               />
             ) : (
@@ -471,6 +574,7 @@ export function ApiRequestEditor({
               </label>
             )}
             <Rows
+              patch={operation.method === 'PATCH'}
               location={location}
               rows={draft.rows[location]}
               filter={filter}
@@ -478,7 +582,12 @@ export function ApiRequestEditor({
             />
           </ClientSection>
         ))}
-      <BodyEditor operation={operation} draft={draft} update={update} />
+      <BodyEditor
+        key={operation.method + operation.path}
+        operation={operation}
+        draft={draft}
+        update={update}
+      />
     </>
   );
 }

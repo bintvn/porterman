@@ -11,6 +11,7 @@ export interface BodyPreview {
   model?: string;
   examples: { name: string; text: string; description?: string }[];
   schema?: DocumentObject;
+  editorSchema?: DocumentObject;
   itemSchema?: boolean;
 }
 
@@ -303,8 +304,34 @@ export function readContents(payload: unknown, resolve: ResolveObject): BodyPrev
       example: examples[0]?.text,
       examples,
       schema,
+      editorSchema: schema && resolveEditorSchema(schema, resolve, new Set()),
       itemSchema: media?.itemSchema !== undefined,
       model: root?.documentation?.model,
     };
   });
+}
+
+function resolveEditorSchema(
+  schema: DocumentObject,
+  resolve: ResolveObject,
+  ancestors: Set<DocumentObject>,
+): DocumentObject {
+  if (ancestors.has(schema)) return schema;
+  const next = new Set(ancestors).add(schema);
+  const properties = asObject(schema.properties);
+  const items = resolve(schema.items);
+  return {
+    ...schema,
+    ...(items ? { items: resolveEditorSchema(items, resolve, next) } : {}),
+    ...(properties
+      ? {
+          properties: Object.fromEntries(
+            Object.entries(properties).map(([name, value]) => {
+              const field = resolve(value);
+              return [name, field ? resolveEditorSchema(field, resolve, next) : value];
+            }),
+          ),
+        }
+      : {}),
+  };
 }

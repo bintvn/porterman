@@ -37,6 +37,37 @@ function entryValue(value: unknown): string {
 
 function defaultBody(operation: OperationPreview, mediaType: string): string {
   const body = operation.requestContents.find((item) => item.mediaType === mediaType);
+  if (operation.method === 'PATCH' && body?.editorSchema?.properties) {
+    let example: unknown;
+    try {
+      example = JSON.parse(body.example ?? '{}');
+    } catch {
+      example = {};
+    }
+    const requiredOnly = (schema: Record<string, unknown>, value: unknown): unknown => {
+      if (Array.isArray(value)) {
+        const items = schema.items as Record<string, unknown> | undefined;
+        return items ? value.map((item) => requiredOnly(items, item)) : value;
+      }
+      if (!schema.properties || !value || typeof value !== 'object') return value;
+      const source =
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? (value as Record<string, unknown>)
+          : {};
+      const properties = schema.properties as Record<string, Record<string, unknown>>;
+      const required = Array.isArray(schema.required) ? schema.required : [];
+      return Object.fromEntries(
+        required
+          .filter((name): name is string => typeof name === 'string' && name in source)
+          .map((name) => {
+            const field = properties?.[name];
+            return [name, field ? requiredOnly(field, source[name]) : source[name]];
+          }),
+      );
+    };
+    return JSON.stringify(requiredOnly(body.editorSchema, example), null, 2);
+  }
+  if (operation.method === 'PATCH' && !operation.requestRequired) return '';
   return body?.example ?? '';
 }
 
@@ -52,8 +83,9 @@ export function createDraft(operation: OperationPreview): RequestDraft {
     rows[parameter.location].push({
       id: parameter.name,
       name: parameter.name,
-      value: entryValue(parameter.initial),
-      enabled: parameter.required || parameter.hasDefault,
+      value:
+        operation.method === 'PATCH' && !parameter.required ? '' : entryValue(parameter.initial),
+      enabled: parameter.required || (operation.method !== 'PATCH' && parameter.hasDefault),
       parameter,
     });
   }
@@ -70,7 +102,15 @@ export function createDraft(operation: OperationPreview): RequestDraft {
     rows,
     mediaType,
     body: defaultBody(operation, mediaType),
-    sendBody: operation.requestRequired || Boolean(mediaType),
+    sendBody:
+      operation.requestRequired ||
+      (operation.method !== 'PATCH' && Boolean(mediaType)) ||
+      (operation.method === 'PATCH' &&
+        Boolean(
+          operation.request?.editorSchema?.required &&
+          Array.isArray(operation.request.editorSchema.required) &&
+          operation.request.editorSchema.required.length,
+        )),
   };
 }
 
@@ -212,6 +252,17 @@ export function buildRequest(
   token?: string,
   validate = true,
 ): BuiltRequest {
+  if (operation.method === 'PATCH') {
+    const rows = Object.fromEntries(
+      Object.entries(draft.rows).map(([location, entries]) => [
+        location,
+        entries.map((row) =>
+          row.parameter && !row.parameter.required && !row.value ? { ...row, enabled: false } : row,
+        ),
+      ]),
+    ) as RequestDraft['rows'];
+    draft = { ...draft, rows };
+  }
   let path = draft.path;
   for (const row of draft.rows.path) {
     if (row.enabled && row.value) path = path.replaceAll('{' + row.name + '}', pathValue(row));
