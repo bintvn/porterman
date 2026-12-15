@@ -8,6 +8,7 @@ import { components, webhooks } from './openapi-components.ts';
 import { moduleRegistry } from './registry.ts';
 import { generateHtml } from '@porterman-monorepo/porterman';
 import { registerRouter } from '@porterman-monorepo/porterman/minahasa';
+import { logger } from './utils/logger.ts';
 
 const openapi: OpenapiHttpOptions & { webhooks: typeof webhooks } = {
   enabled: true,
@@ -218,6 +219,7 @@ localhost.use(
     html,
   }),
 );
+localhost.use(logger);
 localhost.router.add(container.identity.router, '/v1');
 localhost.router.add(container.catalog.router, '/v1');
 localhost.router.add(container.commerce.router, '/v1');

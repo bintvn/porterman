@@ -35,6 +35,7 @@ export const logger = (
       request.host,
       request.method,
       request.path,
+      request.headers['user-agent'],
       response.statusCode,
       bytesSent,
       duration,
