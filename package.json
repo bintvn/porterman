@@ -1,38 +1,23 @@
 {
-  "name": "porterman",
-  "version": "0.0.3",
-  "description": "Porterman is a helper tool designed to support your workflow and help you move toward your goals with MahameruJS.",
-  "main": "./dist/index.js",
+  "name": "porterman-monorepo",
+  "version": "0.0.0",
+  "description": "",
+  "private": true,
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "tsc",
-    "prepare": "npm run build"
+    "build:ui": "pnpm --filter ui build",
+    "build:porterman": "pnpm --filter porterman build",
+    "build": "pnpm build:ui && build:porterman"
   },
-  "keywords": [
-    "mahamerujs",
-    "porterman",
-    "utility",
-    "helper",
-    "tool",
-    "typescript"
-  ],
-  "author": "Bintan <hello@bintvn.co>",
+  "keywords": [],
+  "author": "",
   "license": "ISC",
-  "files": [
-    "dist"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./string-helper": {
-      "types": "./dist/string-helper.d.ts",
-      "default": "./dist/string-helper.js"
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
     }
   },
-  "devDependencies": {
-    "@types/node": "^26.0.0",
-    "typescript": "^6.0.3"
-  }
+  "packageManager": "pnpm@12.29.0",
+  "type": "module"
 }

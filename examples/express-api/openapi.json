@@ -1,0 +1,1462 @@
+{
+  "openapi": "3.2.1",
+  "$self": "https://api.example.com/v1/openapi.json",
+  "info": {
+    "title": "Blog & Content Management API",
+    "summary": "RESTful API with JWT Bearer authentication, CRUD resources, and post creation webhooks.",
+    "description": "OpenAPI 3.2.1 specification featuring JWT Bearer authentication, full CRUD endpoints for Users, Categories, and Posts, and an outbound webhook definition triggered when a new post is created.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support",
+      "url": "https://api.example.com/support",
+      "email": "support@example.com"
+    },
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.example.com/v1",
+      "description": "Production API server"
+    },
+    {
+      "url": "http://localhost:3000/v1",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "summary": "Authentication & Session Management",
+      "description": "Endpoints for issuing, refreshing, inspecting, and revoking JWT Bearer tokens."
+    },
+    {
+      "name": "Users",
+      "summary": "User Management",
+      "description": "CRUD operations for managing user accounts and profiles."
+    },
+    {
+      "name": "Categories",
+      "summary": "Category Management",
+      "description": "CRUD operations for organizing posts into categories."
+    },
+    {
+      "name": "Posts",
+      "summary": "Post Management",
+      "description": "CRUD operations for creating, updating, retrieving, and deleting blog posts."
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Authenticate user and obtain JWT tokens",
+        "description": "Validates user credentials and returns a short-lived JWT access token along with a refresh token.",
+        "operationId": "loginUser",
+        "security": [],
+        "requestBody": {
+          "description": "User email and password credentials.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authentication succeeded and tokens were issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Refresh access token",
+        "description": "Exchanges a valid refresh token for a new JWT access token and rotated refresh token.",
+        "operationId": "refreshAccessToken",
+        "security": [],
+        "requestBody": {
+          "description": "Payload containing the active refresh token.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New access and refresh tokens issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Get current authenticated user",
+        "description": "Returns the profile details of the user associated with the provided JWT Bearer token.",
+        "operationId": "getCurrentUser",
+        "responses": {
+          "200": {
+            "description": "Authenticated user profile retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout current session",
+        "description": "Invalidates the authenticated user's current refresh token and ends the active session.",
+        "operationId": "logoutUser",
+        "responses": {
+          "204": {
+            "description": "Session terminated successfully. No content returned."
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List users",
+        "description": "Retrieves a paginated list of registered users with optional search and role filtering.",
+        "operationId": "listUsers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "description": "Filter users by assigned access role.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["admin", "author", "reader"],
+              "description": "User role filter value."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of users.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Users"],
+        "summary": "Create user",
+        "description": "Creates a new user account with the specified profile attributes and role.",
+        "operationId": "createUser",
+        "requestBody": {
+          "description": "New user registration payload.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/users/{userId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserIdParam"
+        }
+      ],
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get user by ID",
+        "description": "Retrieves a single user record by its unique UUID identifier.",
+        "operationId": "getUserById",
+        "responses": {
+          "200": {
+            "description": "User record retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update user",
+        "description": "Partially updates an existing user's profile fields or role.",
+        "operationId": "updateUser",
+        "requestBody": {
+          "description": "Fields to update on the target user.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Delete user",
+        "description": "Permanently deletes a user account by its UUID.",
+        "operationId": "deleteUser",
+        "responses": {
+          "204": {
+            "description": "User deleted successfully. No content returned."
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "List categories",
+        "description": "Retrieves a paginated list of content categories.",
+        "operationId": "listCategories",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of categories.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Create category",
+        "description": "Creates a new category for classifying blog posts.",
+        "operationId": "createCategory",
+        "requestBody": {
+          "description": "Payload for creating a new category.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/categories/{categoryId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/CategoryIdParam"
+        }
+      ],
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Get category by ID",
+        "description": "Retrieves a single category by its unique UUID identifier.",
+        "operationId": "getCategoryById",
+        "responses": {
+          "200": {
+            "description": "Category record retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Categories"],
+        "summary": "Update category",
+        "description": "Partially updates an existing category's name, slug, or description.",
+        "operationId": "updateCategory",
+        "requestBody": {
+          "description": "Fields to update on the target category.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Category updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Categories"],
+        "summary": "Delete category",
+        "description": "Permanently deletes a category by its UUID.",
+        "operationId": "deleteCategory",
+        "responses": {
+          "204": {
+            "description": "Category deleted successfully. No content returned."
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/posts": {
+      "get": {
+        "tags": ["Posts"],
+        "summary": "List posts",
+        "description": "Retrieves a paginated list of posts with optional filtering by status, category, author, or keyword search.",
+        "operationId": "listPosts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter posts by publication status.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["draft", "published", "archived"],
+              "description": "Post publication status filter."
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "Filter posts belonging to a specific category UUID.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Target category UUID."
+            }
+          },
+          {
+            "name": "authorId",
+            "in": "query",
+            "description": "Filter posts authored by a specific user UUID.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Target author user UUID."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Posts"],
+        "summary": "Create post",
+        "description": "Creates a new blog post and dispatches the 'postCreated' webhook event to registered subscribers.",
+        "operationId": "createPost",
+        "requestBody": {
+          "description": "Payload for creating a new post.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Post created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/posts/{postId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PostIdParam"
+        }
+      ],
+      "get": {
+        "tags": ["Posts"],
+        "summary": "Get post by ID",
+        "description": "Retrieves a single post by its unique UUID identifier.",
+        "operationId": "getPostById",
+        "responses": {
+          "200": {
+            "description": "Post record retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Posts"],
+        "summary": "Update post",
+        "description": "Partially updates an existing post's title, content, category, or publication status.",
+        "operationId": "updatePost",
+        "requestBody": {
+          "description": "Fields to update on the target post.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Posts"],
+        "summary": "Delete post",
+        "description": "Permanently deletes a post by its UUID.",
+        "operationId": "deletePost",
+        "responses": {
+          "204": {
+            "description": "Post deleted successfully. No content returned."
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "postCreated": {
+      "post": {
+        "tags": ["Posts"],
+        "summary": "New post created webhook",
+        "description": "Outbound HTTP POST request sent to subscriber webhook URLs whenever a new post is created via POST /posts.",
+        "operationId": "onPostCreated",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Webhook-Event",
+            "in": "header",
+            "description": "Event identifier header indicating the webhook trigger type.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "post.created",
+              "description": "Constant event name for newly created posts."
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
+            "description": "HMAC-SHA256 hex digest of the raw request body signed with the subscriber's webhook secret.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "HMAC signature string formatted as sha256=<hex>.",
+              "examples": [
+                "sha256=8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "JSON event envelope containing metadata and the newly created post object.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCreatedWebhookPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subscriber acknowledged receipt of the webhook event."
+          },
+          "202": {
+            "description": "Subscriber accepted the webhook event for asynchronous processing."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT Bearer token passed in the Authorization header as 'Authorization: Bearer <token>'."
+      }
+    },
+    "parameters": {
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "description": "1-based page number for paginated results.",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Requested page number."
+        }
+      },
+      "LimitParam": {
+        "name": "limit",
+        "in": "query",
+        "description": "Maximum number of items to return per page.",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "Page size limit."
+        }
+      },
+      "SearchParam": {
+        "name": "search",
+        "in": "query",
+        "description": "Case-insensitive keyword query string used to filter matching records.",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Search query term."
+        }
+      },
+      "UserIdParam": {
+        "name": "userId",
+        "in": "path",
+        "description": "Unique UUID identifier of the target user.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "description": "User UUID."
+        }
+      },
+      "CategoryIdParam": {
+        "name": "categoryId",
+        "in": "path",
+        "description": "Unique UUID identifier of the target category.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Category UUID."
+        }
+      },
+      "PostIdParam": {
+        "name": "postId",
+        "in": "path",
+        "description": "Unique UUID identifier of the target post.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Post UUID."
+        }
+      }
+    },
+    "responses": {
+      "UnauthorizedError": {
+        "description": "Authentication failed due to a missing, malformed, or expired Bearer token.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "description": "The requested resource could not be found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "The request payload or query parameters failed schema validation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PaginationMeta": {
+        "type": "object",
+        "description": "Pagination metadata accompanying list responses.",
+        "required": ["page", "limit", "totalItems", "totalPages"],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Current 1-based page number.",
+            "examples": [1]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Maximum number of records per page.",
+            "examples": [20]
+          },
+          "totalItems": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total number of matching records across all pages.",
+            "examples": [42]
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total number of available pages.",
+            "examples": [3]
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Standard error payload returned when an API request fails.",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable application error code.",
+            "examples": ["RESOURCE_NOT_FOUND"]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable summary describing what went wrong.",
+            "examples": ["The requested resource does not exist."]
+          },
+          "details": {
+            "type": ["array", "null"],
+            "description": "Optional list of field-level validation issues, or null if not applicable.",
+            "items": {
+              "type": "object",
+              "description": "Individual field validation error detail.",
+              "required": ["field", "issue"],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "JSON pointer or field name that failed validation.",
+                  "examples": ["email"]
+                },
+                "issue": {
+                  "type": "string",
+                  "description": "Reason why the field value was rejected.",
+                  "examples": ["Must be a valid email address."]
+                }
+              }
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "description": "Credentials required to authenticate a user.",
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Registered email address of the user.",
+            "examples": ["jane.doe@example.com"]
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "description": "Plaintext account password.",
+            "examples": ["StrongPassw0rd!"]
+          }
+        }
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "description": "Request payload for rotating an expired access token.",
+        "required": ["refreshToken"],
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque refresh token previously issued by /auth/login or /auth/refresh.",
+            "examples": ["rt_9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c"]
+          }
+        }
+      },
+      "AuthTokenResponse": {
+        "type": "object",
+        "description": "Token bundle returned upon successful authentication or token refresh.",
+        "required": ["accessToken", "refreshToken", "tokenType", "expiresIn", "user"],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Signed JWT access token used in the Authorization Bearer header.",
+            "examples": [
+              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAifQ.signature"
+            ]
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Long-lived refresh token used to obtain new access tokens.",
+            "examples": ["rt_9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c"]
+          },
+          "tokenType": {
+            "type": "string",
+            "const": "Bearer",
+            "description": "HTTP authentication scheme identifier."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Lifetime of the access token in seconds.",
+            "examples": [3600]
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "description": "Represents a registered user account.",
+        "required": ["id", "name", "email", "role", "bio", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique UUID v4 identifier for the user.",
+            "examples": ["550e8400-e29b-41d4-a716-446655440000"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Full display name of the user.",
+            "examples": ["Jane Doe"]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Unique email address of the user.",
+            "examples": ["jane.doe@example.com"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["admin", "author", "reader"],
+            "description": "Authorization role assigned to the user.",
+            "examples": ["author"]
+          },
+          "bio": {
+            "type": ["string", "null"],
+            "maxLength": 500,
+            "description": "Optional short biography of the user, or null when unset.",
+            "examples": ["Software engineer and technical writer."]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the user was created.",
+            "examples": ["2026-12-15T04:00:00Z"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the user was last updated.",
+            "examples": ["2026-12-15T04:00:00Z"]
+          }
+        }
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "description": "Payload for creating a new user account.",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Full display name of the new user.",
+            "examples": ["Jane Doe"]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Unique email address for login and notifications.",
+            "examples": ["jane.doe@example.com"]
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "description": "Account password with at least 8 characters.",
+            "examples": ["StrongPassw0rd!"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["admin", "author", "reader"],
+            "default": "reader",
+            "description": "Optional role assignment; defaults to 'reader' if omitted.",
+            "examples": ["author"]
+          },
+          "bio": {
+            "type": ["string", "null"],
+            "maxLength": 500,
+            "description": "Optional short user biography.",
+            "examples": ["Software engineer and technical writer."]
+          }
+        }
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "description": "Payload for partially updating an existing user account.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Updated display name of the user.",
+            "examples": ["Jane Smith"]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Updated email address of the user.",
+            "examples": ["jane.smith@example.com"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["admin", "author", "reader"],
+            "description": "Updated authorization role.",
+            "examples": ["admin"]
+          },
+          "bio": {
+            "type": ["string", "null"],
+            "maxLength": 500,
+            "description": "Updated biography text, or null to clear.",
+            "examples": ["Principal systems architect."]
+          }
+        }
+      },
+      "UserListResponse": {
+        "type": "object",
+        "description": "Paginated response wrapper for user collections.",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "Array of user records for the current page.",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "description": "Represents a content category used to group related posts.",
+        "required": ["id", "name", "slug", "description", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique UUID v4 identifier for the category.",
+            "examples": ["7c9e6679-7425-40de-944b-e07fc1f90ae7"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Human-readable name of the category.",
+            "examples": ["Backend Engineering"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "URL-friendly kebab-case slug unique to the category.",
+            "examples": ["backend-engineering"]
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Optional summary describing the scope of the category, or null if unset.",
+            "examples": ["Articles covering APIs, distributed systems, and databases."]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the category was created.",
+            "examples": ["2026-12-15T04:00:00Z"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the category was last updated.",
+            "examples": ["2026-12-15T04:00:00Z"]
+          }
+        }
+      },
+      "CreateCategoryRequest": {
+        "type": "object",
+        "description": "Payload for creating a new category.",
+        "required": ["name", "slug"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Display name of the new category.",
+            "examples": ["Backend Engineering"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "URL-safe kebab-case slug.",
+            "examples": ["backend-engineering"]
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Optional description of the category.",
+            "examples": ["Articles covering APIs, distributed systems, and databases."]
+          }
+        }
+      },
+      "UpdateCategoryRequest": {
+        "type": "object",
+        "description": "Payload for partially updating an existing category.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Updated display name of the category.",
+            "examples": ["Cloud & Backend Engineering"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Updated kebab-case slug.",
+            "examples": ["cloud-backend-engineering"]
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Updated category description, or null to clear.",
+            "examples": ["Deep dives into cloud infrastructure and backend architectures."]
+          }
+        }
+      },
+      "CategoryListResponse": {
+        "type": "object",
+        "description": "Paginated response wrapper for category collections.",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "Array of category records for the current page.",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "description": "Represents a blog post authored by a user and assigned to a category.",
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "content",
+          "excerpt",
+          "status",
+          "authorId",
+          "categoryId",
+          "publishedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique UUID v4 identifier for the post.",
+            "examples": ["9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Headline title of the post.",
+            "examples": ["Designing Zero-Dependency HTTP Servers in Node.js"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "URL-friendly kebab-case slug unique to the post.",
+            "examples": ["designing-zero-dependency-http-servers-in-nodejs"]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Full Markdown or HTML body content of the post.",
+            "examples": [
+              "## Introduction\n\nBuilding HTTP servers directly on top of node:http gives you full control over routing and memory."
+            ]
+          },
+          "excerpt": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Optional short summary displayed in post listings, or null when omitted.",
+            "examples": [
+              "Learn how to architect fast, zero-dependency HTTP services using native Node.js modules."
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published", "archived"],
+            "description": "Current lifecycle status of the post.",
+            "examples": ["published"]
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the user who authored the post.",
+            "examples": ["550e8400-e29b-41d4-a716-446655440000"]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the primary category assigned to the post.",
+            "examples": ["7c9e6679-7425-40de-944b-e07fc1f90ae7"]
+          },
+          "publishedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the post was published, or null if still a draft.",
+            "examples": ["2026-12-15T04:10:00Z"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the post was created.",
+            "examples": ["2026-12-15T04:05:00Z"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp when the post was last updated.",
+            "examples": ["2026-12-15T04:10:00Z"]
+          }
+        }
+      },
+      "CreatePostRequest": {
+        "type": "object",
+        "description": "Payload for creating a new blog post.",
+        "required": ["title", "slug", "content", "categoryId"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Headline title of the new post.",
+            "examples": ["Designing Zero-Dependency HTTP Servers in Node.js"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "URL-safe kebab-case slug.",
+            "examples": ["designing-zero-dependency-http-servers-in-nodejs"]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Full Markdown or HTML body content of the post.",
+            "examples": [
+              "## Introduction\n\nBuilding HTTP servers directly on top of node:http gives you full control over routing and memory."
+            ]
+          },
+          "excerpt": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Optional short summary for previews.",
+            "examples": [
+              "Learn how to architect fast, zero-dependency HTTP services using native Node.js modules."
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published", "archived"],
+            "default": "draft",
+            "description": "Initial publication status; defaults to 'draft' when omitted.",
+            "examples": ["published"]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the category this post belongs to.",
+            "examples": ["7c9e6679-7425-40de-944b-e07fc1f90ae7"]
+          }
+        }
+      },
+      "UpdatePostRequest": {
+        "type": "object",
+        "description": "Payload for partially updating an existing blog post.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "Updated headline title of the post.",
+            "examples": ["Designing High-Throughput HTTP Servers in Node.js"]
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Updated kebab-case slug.",
+            "examples": ["designing-high-throughput-http-servers-in-nodejs"]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Updated Markdown or HTML body content.",
+            "examples": [
+              "## Updated Architecture\n\nBenchmarks and zero-allocation routing strategies."
+            ]
+          },
+          "excerpt": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "Updated short summary, or null to clear.",
+            "examples": ["Updated guide covering benchmarks and zero-allocation routing."]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published", "archived"],
+            "description": "Updated publication status.",
+            "examples": ["published"]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Updated category UUID.",
+            "examples": ["7c9e6679-7425-40de-944b-e07fc1f90ae7"]
+          }
+        }
+      },
+      "PostListResponse": {
+        "type": "object",
+        "description": "Paginated response wrapper for post collections.",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "Array of post records for the current page.",
+            "items": {
+              "$ref": "#/components/schemas/Post"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        }
+      },
+      "PostCreatedWebhookPayload": {
+        "type": "object",
+        "description": "Webhook event payload delivered when a new post is created.",
+        "required": ["eventId", "event", "occurredAt", "data"],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique UUID v4 identifier for idempotent webhook event deduplication.",
+            "examples": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"]
+          },
+          "event": {
+            "type": "string",
+            "const": "post.created",
+            "description": "Constant event type string identifying the post creation trigger."
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp indicating when the event was emitted.",
+            "examples": ["2026-12-15T04:10:01Z"]
+          },
+          "data": {
+            "$ref": "#/components/schemas/Post"
+          }
+        }
+      }
+    }
+  }
+}

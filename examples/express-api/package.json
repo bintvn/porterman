@@ -1,0 +1,17 @@
+{
+  "name": "@porterman-monorepo/express-api",
+  "version": "0.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "start": "node ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@porterman-monorepo/porterman": "workspace:*",
+    "express": "^5.3.0"
+  }
+}

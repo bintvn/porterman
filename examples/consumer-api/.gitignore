@@ -1,0 +1,5 @@
+.minahasa/
+.data-copy-*/
+data/
+openapi/
+tsconfig.build.json

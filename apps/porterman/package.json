@@ -1,0 +1,84 @@
+{
+  "name": "@porterman-monorepo/porterman",
+  "version": "0.0.4",
+  "description": "Porterman serves a documentation page and its assets from your Minahasa.js or Express app. Point it at an OpenAPI JSON endpoint so developers can browse the API and try requests from the reference.",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "imports": {
+    "#utils/dirname": {
+      "types": "./src/utils/dirname.d.ts",
+      "import": "./dist/esm/utils/dirname.esm.js",
+      "require": "./dist/cjs/utils/dirname.cjs.js"
+    }
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./minahasa": {
+      "import": {
+        "types": "./dist/esm/minahasa/index.d.ts",
+        "default": "./dist/esm/minahasa/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/minahasa/index.d.ts",
+        "default": "./dist/cjs/minahasa/index.js"
+      }
+    },
+    "./express": {
+      "import": {
+        "types": "./dist/esm/express/index.d.ts",
+        "default": "./dist/esm/express/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/express/index.d.ts",
+        "default": "./dist/cjs/express/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "build:release": "node ./scripts/build.mjs && node ./scripts/build-release.mjs",
+    "build:esm": "tsc -p tsconfig.esm.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs', imports: { '#utils/dirname': './utils/dirname.cjs.js' } }, null, 2))\"",
+    "clean": "node -e \"for (const d of ['dist/esm', 'dist/cjs', 'dist/ui']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
+    "dev": "node scripts/dev.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepublishOnly": "npm run format:check && npm run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "openapi",
+    "openapi-ui",
+    "api-documentation",
+    "api-reference",
+    "rest-api",
+    "api-client",
+    "api-testing",
+    "typescript"
+  ],
+  "author": "Bintan <hello@bintvn.com> (https://bintvn.com/)",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "minahasa": "^0.0.8",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@porterman-monorepo/consumer-api",
+  "version": "0.0.0",
+  "description": "",
+  "private": true,
+  "scripts": {
+    "build": "minahasa build",
+    "dev": "minahasa dev",
+    "generate:openapi": "minahasa generate openapi",
+    "start": "minahasa start",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "Bintan <hello@bintvn.com> (https://bintvn.com/)",
+  "type": "module",
+  "dependencies": {
+    "@porterman-monorepo/porterman": "workspace:*",
+    "minahasa": "^0.0.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
