@@ -512,9 +512,10 @@ export function readReference(documentSource: string, documentUrl: string): Open
 }
 
 export async function loadReference(signal?: AbortSignal): Promise<OpenApiReference> {
-  const specUrl =
-    new URLSearchParams(window.location.search).get('url') ??
-    document.querySelector('meta[name="openapi-url"]')?.getAttribute('content');
+  const specUrl = import.meta.env.DEV
+    ? 'http://localhost:3000/v1/openapi.json'
+    : (new URLSearchParams(window.location.search).get('url') ??
+      document.querySelector('meta[name="openapi-url"]')?.getAttribute('content'));
 
   if (!specUrl) throw new Error(`specUrl not defined!`);
 
