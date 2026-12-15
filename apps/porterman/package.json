@@ -1,6 +1,6 @@
 {
   "name": "@porterman-monorepo/porterman",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Porterman serves a documentation page and its assets from your Minahasa.js or Express app. Point it at an OpenAPI JSON endpoint so developers can browse the API and try requests from the reference.",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -74,6 +74,14 @@
   ],
   "author": "Bintan <hello@bintvn.com> (https://bintvn.com/)",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bintvn/porterman.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bintvn/porterman/issues"
+  },
+  "homepage": "https://github.com/bintvn/porterman/blob/main/apps/porterman#readme",
   "type": "module",
   "devDependencies": {
     "@types/node": "^26.6.12",
