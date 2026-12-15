@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Add
 
-- Add webhook icon on every webhook endpoints
+- UI: Add webhook icon on every webhook endpoints
+- UI: Make API Client response result height 100%
 
 ## [0.0.4] - 2026-12-15
 

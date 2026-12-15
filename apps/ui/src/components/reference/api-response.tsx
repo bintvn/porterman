@@ -74,7 +74,7 @@ export function ApiResponse({ response, waiting, error, links, onFollow }: ApiRe
   }
 
   return (
-    <section aria-label="Live response" className="grid min-w-0 content-start">
+    <section aria-label="Live response" className="flex h-full min-w-0 flex-col">
       <div className="flex min-h-12 flex-wrap items-center gap-2 border-b px-3 py-2">
         <h3 className="text-sm font-semibold">Response</h3>
         {response && (
@@ -148,7 +148,7 @@ export function ApiResponse({ response, waiting, error, links, onFollow }: ApiRe
           {tab === 'body' ? (
             <CodeBlock
               label="Response body"
-              className="max-h-[52dvh] px-3 py-3"
+              className="min-h-0 flex-1 px-3 py-3"
               language={!raw && !waiting && /[/+]json(?:\s*;|$)/i.test(media) ? 'json' : undefined}
               code={
                 binary && !raw
