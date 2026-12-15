@@ -6,6 +6,7 @@ import {
 } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
+import * as pkg from '../porterman/package.json' with { type: 'json' };
 
 const defaults = [3000, 3001, 8000, 8080, 9000].flatMap((port) =>
   ['localhost', '127.0.0.1', '[::1]'].map((host) => 'http://' + host + ':' + port),
@@ -112,6 +113,7 @@ async function send(req: IncomingMessage, res: ServerResponse, allowed: Set<stri
   }
   const headers = draft.headers.filter(([name]) => !blockedHeaders.test(name));
   headers.push(['Host', url.host]);
+  headers.push(['User-Agent', `Porterman/${pkg.default.version}`]);
   const body = typeof draft.body === 'string' ? Buffer.from(draft.body, 'base64') : undefined;
   if (body) headers.push(['Content-Length', String(body.length)]);
   // Node validates HTTP framing and header values before sending the request.
