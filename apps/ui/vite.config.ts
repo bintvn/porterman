@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { localRunner } from './local-runner.ts';
-import pkg from './package.json' with { type: 'json' };
+import pkg from '../porterman/package.json' with { type: 'json' };
 
 // https://vite.dev/config/
 export default defineConfig({
