@@ -26,7 +26,21 @@ function encodeBytes(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+export function getLocalRunnerUrl(): URL | undefined {
+  const configured = document.querySelector('meta[name="porterman-runner-url"]');
+  if (!configured) {
+    return new URL('__porterman/runner', new URL(import.meta.env.BASE_URL, location.href));
+  }
+  const path = configured.getAttribute('content');
+  if (!path || !URL.canParse(path, location.href)) return undefined;
+  const url = new URL(path, location.href);
+  return url.origin === location.origin ? url : undefined;
+}
+
 async function relay(request: BuiltRequest, signal: AbortSignal): Promise<Response> {
+  const endpoint = getLocalRunnerUrl();
+  if (!endpoint) throw new Error('Local Runner is disabled for this reference.');
+
   let headers = [...request.headers];
   let body: string | undefined;
   if (request.body !== undefined) {
@@ -44,21 +58,18 @@ async function relay(request: BuiltRequest, signal: AbortSignal): Promise<Respon
     }
     body = encodeBytes(await payload.arrayBuffer());
   }
-  const response = await fetch(
-    new URL('__porterman/test', new URL(import.meta.env.BASE_URL, location.href)),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Porterman-Client': '1' },
-      body: JSON.stringify({ url: request.url, method: request.method, headers, body }),
-      credentials: 'omit',
-      signal,
-    },
-  );
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Porterman-Client': '1' },
+    body: JSON.stringify({ url: request.url, method: request.method, headers, body }),
+    credentials: 'omit',
+    signal,
+  });
   if (!response.ok || !response.headers.has('X-Mina-Response')) {
     throw new Error(
       response.headers.get('Content-Type')?.startsWith('text/plain')
         ? await response.text()
-        : 'Local Runner is unavailable. Serve the docs with npm run dev or npm run preview.',
+        : 'Local Runner is unavailable on this reference.',
     );
   }
   return response;
@@ -72,18 +83,16 @@ export async function executeRequest(
   onProgress: (response: LiveResponse) => void,
 ): Promise<LiveResponse> {
   const started = performance.now();
+  const runnerHint = getLocalRunnerUrl() ? ' Select Local Runner to send this request.' : '';
   if (mode === 'browser') {
     if (
       /^(CONNECT|TRACE|TRACK)$/i.test(request.method) ||
       (request.body !== undefined && /^(GET|HEAD)$/i.test(request.method))
     ) {
-      throw new Error('This browser cannot send this method or body. Select Local Runner.');
+      throw new Error('This browser cannot send this method or body.' + runnerHint);
     }
     const restricted = request.headers.find(([name]) => forbidden.test(name));
-    if (restricted)
-      throw new Error(
-        'The browser manages ' + restricted[0] + '. Select Local Runner to set it directly.',
-      );
+    if (restricted) throw new Error('The browser manages ' + restricted[0] + '.' + runnerHint);
   }
   const timeLimit = new AbortController();
   const timer = window.setTimeout(
@@ -111,7 +120,7 @@ export async function executeRequest(
     window.clearTimeout(timer);
   }
   if (response.type === 'opaqueredirect')
-    throw new Error('The browser hid the redirect response. Select Local Runner to inspect it.');
+    throw new Error('The browser hid the redirect response.' + runnerHint);
   const meta = response.headers.get('X-Mina-Response');
   const raw =
     mode === 'runner' && meta

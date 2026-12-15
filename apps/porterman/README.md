@@ -120,3 +120,17 @@ Start the app and open [localhost:3000/docs](http://localhost:3000/docs). [Full 
 - Set `path` to the page URL you want to serve, such as `/docs` or `/reference`. Open that exact path without a trailing slash.
 - If the page opens without API operations, check that the browser can reach the OpenAPI URL and that the response contains your API description.
 - If startup reports `UI HTML is not found`, check that your Porterman installation includes the bundled UI and that you start the server from the application directory.
+
+### Local Runner
+
+Enable the Local Runner in either adapter by passing the loopback origin that serves both the reference and the API.
+
+```js
+registerRouter({
+  path: '/docs',
+  html,
+  localRunner: { origin: 'http://127.0.0.1:3000' },
+});
+```
+
+Open `http://127.0.0.1:3000/docs` and select **Local Runner** in the API Client. You can also use `localhost` when it connects to the same loopback address, port, and protocol. Use a relative OpenAPI server URL such as `/` when the spec is served from the same origin. The runner forwards requests to the configured origin and is disabled when `localRunner` is omitted. In Express, register Porterman before any middleware that parses the request body.

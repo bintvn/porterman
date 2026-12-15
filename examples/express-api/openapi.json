@@ -54,6 +54,31 @@
     }
   ],
   "paths": {
+    "/": {
+      "get": {
+        "summary": "Get the Express welcome message",
+        "operationId": "getWelcomeMessage",
+        "security": [],
+        "servers": [{ "url": "/", "description": "This Express example" }],
+        "responses": {
+          "200": {
+            "description": "Welcome message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "message"],
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/login": {
       "post": {
         "tags": ["Auth"],

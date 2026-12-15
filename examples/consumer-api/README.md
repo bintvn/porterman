@@ -50,6 +50,15 @@ pnpm --filter @porterman-monorepo/consumer-api start
 
 The server defaults to `127.0.0.1:3000`. Open the [Porterman reference](http://127.0.0.1:3000/docs) or the [OpenAPI document](http://127.0.0.1:3000/v1/openapi.json).
 
+To try `QUERY /v1/products/search` through the **Local Runner**, set the listener origin before starting the example. Open the reference at that exact origin and choose **Local Runner** in the API Client.
+
+```powershell
+$env:PORTERMAN_LOCAL_RUNNER_ORIGIN = 'http://127.0.0.1:3000'
+pnpm --filter @porterman-monorepo/consumer-api dev
+```
+
+Use the corresponding origin when overriding the listener port.
+
 Use `--host` and `--port` on `dev` or `start` to override the listener. When using the Porterman Vite development server, run the consumer on port 3001 so the Vite proxy can serve the document at `/api-tester/v1/openapi.json`.
 
 ```powershell

@@ -41,15 +41,8 @@ const openapi: OpenapiHttpOptions & { webhooks: typeof webhooks } = {
   servers: [
     {
       name: 'local',
-      url: 'http://localhost:{port}',
+      url: '/',
       description: 'Server Pengembangan Lokal (Docker / Mock Server)',
-      variables: {
-        port: {
-          default: '3000',
-          enum: ['3000', '3001', '8000', '8080', '9000'],
-          description: 'Nomor port TCP lokal tempat layanan backend dijalankan',
-        },
-      },
     },
     {
       name: 'production',
@@ -212,14 +205,23 @@ const localhost = new VirtualHost({ default: true, openapi });
 const html = await generateHtml({
   openapiSpecUrl: '/v1/openapi.json',
 });
+const runnerOrigin =
+  process.env['PORTERMAN_LOCAL_RUNNER_ORIGIN'] ??
+  `http://${process.env['MINAHASA_LISTEN_HOST']}:${process.env['MINAHASA_LISTEN_PORT']}`;
+
 localhost.use(consumerHeaders);
+
+localhost.use(logger);
 localhost.use(
   registerRouter({
     path: '/docs',
     html,
+    localRunner: {
+      origin: runnerOrigin,
+    },
   }),
 );
-localhost.use(logger);
+
 localhost.router.add(container.identity.router, '/v1');
 localhost.router.add(container.catalog.router, '/v1');
 localhost.router.add(container.commerce.router, '/v1');

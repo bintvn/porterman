@@ -12,7 +12,12 @@ import { CodeBlock } from '@/components/ui/code-block';
 import { ApiClientAddress } from '@/components/reference/api-client-address';
 import { SchemaDisplayMethod } from '@/components/ui/schema-display';
 import { buildRequest, createDraft, type BuiltRequest, type RequestDraft } from '@/lib/api-request';
-import { executeRequest, type LiveResponse, type TransportMode } from '@/lib/api-transport';
+import {
+  executeRequest,
+  getLocalRunnerUrl,
+  type LiveResponse,
+  type TransportMode,
+} from '@/lib/api-transport';
 import {
   clientChoice,
   clientSnippet,
@@ -140,6 +145,7 @@ export default function ApiClient({
   const [drafts, setDrafts] = useState<Record<string, RequestDraft>>({});
   const [serverChoices, setServerChoices] = useState<Record<string, ServerSelection>>({});
   const [mode, setMode] = useState<TransportMode>('browser');
+  const runnerAvailable = Boolean(getLocalRunnerUrl());
   const [includeCookies, setIncludeCookies] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [filter, setFilter] = useState('');
@@ -271,7 +277,8 @@ export default function ApiClient({
             : failure instanceof DOMException && failure.name === 'TimeoutError'
               ? 'The backend did not respond before the timeout.'
               : failure instanceof TypeError && mode === 'browser'
-                ? 'The browser could not complete the request. Check the server URL, TLS and CORS, or select Local Runner.'
+                ? 'The browser could not complete the request. Check the server URL, TLS and CORS.' +
+                  (runnerAvailable ? ' You can also select Local Runner.' : '')
                 : failure instanceof Error
                   ? failure.message
                   : 'The request failed.',
@@ -400,17 +407,19 @@ export default function ApiClient({
                 )
               }
             />
-            <select
-              aria-label="Transport"
-              value={mode}
-              className="min-h-9 border bg-background px-1 text-xs"
-              onChange={(event) =>
-                setMode(event.currentTarget.value === 'runner' ? 'runner' : 'browser')
-              }
-            >
-              <option value="browser">Browser</option>
-              <option value="runner">Local Runner</option>
-            </select>
+            {runnerAvailable && (
+              <select
+                aria-label="Transport"
+                value={mode}
+                className="min-h-9 border bg-background px-1 text-xs"
+                onChange={(event) =>
+                  setMode(event.currentTarget.value === 'runner' ? 'runner' : 'browser')
+                }
+              >
+                <option value="browser">Browser</option>
+                <option value="runner">Local Runner</option>
+              </select>
+            )}
             <button
               type="button"
               aria-label="Copy URL"

@@ -3,7 +3,9 @@ import { generateHtml } from '@porterman-monorepo/porterman';
 import { registerRouter } from '@porterman-monorepo/porterman/express';
 import { join } from 'node:path';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = '127.0.0.1';
+const runnerOrigin = process.env.PORTERMAN_LOCAL_RUNNER_ORIGIN ?? `http://${HOST}:${PORT}`;
 
 const createApp = async () => {
   const app = express();
@@ -15,6 +17,7 @@ const createApp = async () => {
     registerRouter({
       html,
       path: '/docs',
+      localRunner: { origin: runnerOrigin },
     }),
   );
 
@@ -37,7 +40,7 @@ const createApp = async () => {
   try {
     const app = await createApp();
 
-    app.listen(PORT, (error) => {
+    app.listen(PORT, HOST, (error) => {
       if (error) {
         console.error(error);
 

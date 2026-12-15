@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Add
 
+- Porterman: Add an opt-in Local Runner for the Minahasa and Express adapters to test the API on the configured loopback origin. Vite dev and preview use the same request handler.
 - UI: Add webhook icon on every webhook endpoints
 - UI: Make API Client response result height 100%
 

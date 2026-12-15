@@ -15,9 +15,20 @@ pnpm --filter @porterman-monorepo/express-api start
 
 The application listens on port `3000`, as set in [app.js](./app.js).
 
-- [Porterman reference](http://localhost:3000/docs) opens the API documentation.
-- [OpenAPI document](http://localhost:3000/openapi.json) returns the specification as JSON.
-- [Example response](http://localhost:3000/) returns a JSON welcome message.
+- [Porterman reference](http://127.0.0.1:3000/docs) opens the API documentation.
+- [OpenAPI document](http://127.0.0.1:3000/openapi.json) returns the specification as JSON.
+- [Example response](http://127.0.0.1:3000/) returns a JSON welcome message.
+
+To enable **Local Runner**, start the example with the loopback origin configured.
+
+```powershell
+$env:PORTERMAN_LOCAL_RUNNER_ORIGIN = 'http://127.0.0.1:3000'
+pnpm --filter @porterman-monorepo/express-api start
+```
+
+In the reference, open **Get the Express welcome message**, select **Local Runner**, and send the request.
+
+Set `PORT` and update `PORTERMAN_LOCAL_RUNNER_ORIGIN` together to run the example on another port.
 
 ## Use your own specification
 
