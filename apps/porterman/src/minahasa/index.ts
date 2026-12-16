@@ -9,7 +9,7 @@ let packageJson: Record<string, unknown>;
 
 export const registerRouter = (options: DocsRouterOptions) => {
   const { path } = options;
-  const { html, runner } = prepareDocs(options);
+  const { html, assetPrefix, runner } = prepareDocs(options);
 
   return async (request: MinahasaRequest, response: MinahasaResponse, next: NextFunction) => {
     if (!packageJson) packageJson = await getPackage();
@@ -37,7 +37,7 @@ export const registerRouter = (options: DocsRouterOptions) => {
     }
 
     const uiPath = resolve('node_modules', packageJson['name'] as string, 'dist', 'ui');
-    const asset = getUiAsset(uiPath, request.path, path);
+    const asset = getUiAsset(uiPath, request.path, assetPrefix);
 
     if (asset) {
       const fileBuffer = await readFile(asset.file);

@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs';
-import { extname, posix, resolve, sep } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 
 const mimeTypes: Record<string, string> = {
   '.js': 'application/javascript; charset=utf-8',
@@ -17,31 +17,25 @@ const mimeTypes: Record<string, string> = {
   '.ttf': 'font/ttf',
 };
 
-export function getUiAsset(uiPath: string, requestPath: string, docsPath: string) {
-  const docsDirectory = docsPath.endsWith('/') ? docsPath.slice(0, -1) : posix.dirname(docsPath);
-  const paths = [requestPath];
+export function getUiAsset(uiPath: string, requestPath: string, assetPrefix: string) {
+  if (!requestPath.startsWith(assetPrefix)) return undefined;
 
-  if (docsDirectory && docsDirectory !== '/' && requestPath.startsWith(`${docsDirectory}/`))
-    paths.push(requestPath.slice(docsDirectory.length));
+  const file = resolve(uiPath, requestPath.slice(assetPrefix.length));
 
-  for (const path of paths) {
-    const file = resolve(uiPath, path.replace(/^\/+/, ''));
-
-    if (
-      file.startsWith(uiPath + sep) &&
-      file !== resolve(uiPath, 'index.html') &&
-      existsSync(file) &&
-      statSync(file).isFile()
-    ) {
-      return {
-        file,
-        contentType: mimeTypes[extname(file).toLowerCase()] ?? 'application/octet-stream',
-        cacheControl: file.startsWith(resolve(uiPath, 'assets') + sep)
-          ? 'public, max-age=31536000, immutable'
-          : 'no-cache',
-      };
-    }
+  if (
+    !file.startsWith(uiPath + sep) ||
+    file === resolve(uiPath, 'index.html') ||
+    !existsSync(file) ||
+    !statSync(file).isFile()
+  ) {
+    return undefined;
   }
 
-  return undefined;
+  return {
+    file,
+    contentType: mimeTypes[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    cacheControl: file.startsWith(resolve(uiPath, 'assets') + sep)
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
+  };
 }
