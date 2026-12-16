@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-16
+
 ### Fixed
 
 - Porterman: Serve the documentation favicon and UI assets only under the configured mount path in Express and Minahasa, so the host app can serve its own favicon.

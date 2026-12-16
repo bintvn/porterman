@@ -1,6 +1,6 @@
 {
   "name": "@porterman-monorepo/porterman",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Porterman serves a documentation page and its assets from your Minahasa.js or Express app. Point it at an OpenAPI JSON endpoint so developers can browse the API and try requests from the reference.",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
